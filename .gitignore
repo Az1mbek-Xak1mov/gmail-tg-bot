@@ -6,6 +6,7 @@ __pycache__/
 .Python
 env/
 venv/
+.venv/
 ENV/
 build/
 develop-eggs/
@@ -37,6 +38,5 @@ data/
 # Logs
 *.log
 
-# Config (if sensitive)
-# Uncomment the line below if you don't want to commit config.py
-# config.py
+# Config with secrets
+config.py

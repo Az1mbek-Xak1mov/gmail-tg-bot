@@ -1,26 +1,44 @@
-import email.header
+import email
 import imaplib
 
 
 def get_conn(user, password, host='imap.gmail.com', port=993):
-    try:
-        conn = imaplib.IMAP4_SSL(host, port)
-        conn.login(user, password)
-        return conn
-    except Exception as ex:
-        raise Exception(f"Failed to connect to account {user}: {ex}") from ex
+    conn = imaplib.IMAP4_SSL(host, port)
+    conn.login(user, password)
+    return conn
 
-
-def receive_mail(conn):
-    conn.select('INBOX', False)
-    _, inbox = conn.search(None, 'UNSEEN')
-    all_ids = inbox[0].split()
+def get_last_message_uid(conn):
+    conn.select('INBOX', readonly=True)
+    _, data = conn.search(None, 'ALL')
+    all_ids = data[0].split()
+    
     if not all_ids:
-        return
+        return None
+    
     last_num = all_ids[-1]
-    message_id = last_num.decode('utf-8')
-    print(f"Processing ONLY the last Message ID: {message_id}")
-    _, data = conn.fetch(last_num, '(RFC822)')
-
-    yield message_id, email.message_from_bytes(data[0][1])
-    conn.store(last_num, '+FLAGS', r'\Seen')
+    _, uid_data = conn.fetch(last_num, '(UID)')
+    
+    if not uid_data or not uid_data[0]:
+        return None
+    
+    uid_response = uid_data[0]
+    if isinstance(uid_response, tuple):
+        uid_str = uid_response[0].decode('utf-8')
+    else:
+        uid_str = uid_response.decode('utf-8')
+    
+    uid = None
+    if 'UID' in uid_str:
+        try:
+            uid = int(uid_str.split('UID')[1].strip().rstrip(')'))
+        except:
+            pass
+    
+    if uid is None:
+        return None
+    
+    _, msg_data = conn.fetch(last_num, '(RFC822)')
+    if not msg_data or not msg_data[0]:
+        return None
+    
+    return uid, email.message_from_bytes(msg_data[0][1])
